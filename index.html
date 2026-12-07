@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gastos de Natal — Paraipaba & Paracuru</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- jsPDF e AutoTable para download direto em PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🎄</span>
+        <div>
+          <h1>Gastos de Natal</h1>
+          <p class="subtitle">Paraipaba &amp; Paracuru</p>
+        </div>
+      </div>
+
+      <div class="header-actions no-print">
+        <button id="btnExportJson" class="btn btn-outline" title="Exportar backup em JSON">
+          💾 Backup
+        </button>
+        <label for="inputImportJson" class="btn btn-outline" title="Importar backup em JSON">
+          📂 Restaurar
+          <input type="file" id="inputImportJson" accept=".json" hidden />
+        </label>
+        <button id="btnExportPdf" class="btn btn-primary">
+          📄 Salvar em PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Resumo Financeiro -->
+    <section class="summary-grid" aria-label="Resumo financeiro">
+      <article class="card summary-card total-card">
+        <span class="card-label">Total Geral</span>
+        <strong class="card-value" id="totalGeral">R$ 0,00</strong>
+        <span class="card-meta" id="totalItens">0 lançamentos</span>
+      </article>
+
+      <article class="card summary-card paraipaba-card">
+        <span class="card-label">Maior Gasto</span>
+        <strong class="card-value" id="maiorGasto">R$ 0,00</strong>
+        <span class="card-meta" id="maiorGastoDesc">-</span>
+      </article>
+
+      <article class="card summary-card split-card">
+        <div class="split-header">
+          <span class="card-label">Divisão por pessoa</span>
+          <input
+            type="number"
+            id="inputPessoas"
+            min="1"
+            max="99"
+            value="1"
+            aria-label="Número de pessoas para dividir"
+            class="split-input no-print"
+          />
+        </div>
+        <strong class="card-value" id="valorPorPessoa">R$ 0,00</strong>
+        <span class="card-meta" id="textoPessoas">Para 1 pessoa</span>
+      </article>
+    </section>
+
+    <div class="layout-grid">
+      <!-- Formulário de Novo Gasto -->
+      <section class="card form-section no-print" aria-labelledby="formTitle">
+        <div class="section-header">
+          <h2 id="formTitle">Adicionar Gasto</h2>
+          <button type="button" id="btnCancelEdit" class="btn-link hidden">Cancelar edição</button>
+        </div>
+
+        <form id="expenseForm" autocomplete="off">
+          <input type="hidden" id="editId" />
+
+          <div class="form-group">
+            <label for="descricao">Descrição *</label>
+            <input
+              type="text"
+              id="descricao"
+              placeholder="Ex: Ceia, Bebidas, Combustível, Casa..."
+              required
+              maxlength="100"
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="valor">Valor (R$) *</label>
+              <input
+                type="number"
+                id="valor"
+                placeholder="0,00"
+                step="0.01"
+                min="0.01"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="data">Data *</label>
+              <input type="date" id="data" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="pagoPor">Pago por (opcional)</label>
+            <input
+              type="text"
+              id="pagoPor"
+              placeholder="Ex: Erick, Família..."
+              maxlength="50"
+            />
+          </div>
+
+          <button type="submit" id="btnSubmit" class="btn btn-success btn-full">
+            + Adicionar Gasto
+          </button>
+        </form>
+      </section>
+
+      <!-- Lista de Gastos -->
+      <section class="card list-section" aria-labelledby="listTitle">
+        <div class="section-header list-header">
+          <div>
+            <h2 id="listTitle">Lista de Gastos</h2>
+            <p class="section-subtitle" id="filterSummary">Exibindo todos os lançamentos</p>
+          </div>
+          <button id="btnClearAll" class="btn btn-danger-outline btn-sm no-print" title="Apagar todos os gastos">
+            🗑️ Limpar tudo
+          </button>
+        </div>
+
+        <!-- Filtros -->
+        <div class="filters-bar no-print">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Buscar por descrição ou pessoa..."
+            aria-label="Buscar gastos"
+          />
+          <select id="sortBy" aria-label="Ordenar por">
+            <option value="date-desc">Mais recentes</option>
+            <option value="date-asc">Mais antigos</option>
+            <option value="value-desc">Maior valor</option>
+            <option value="value-asc">Menor valor</option>
+          </select>
+        </div>
+
+        <!-- Tabela -->
+        <div class="table-wrapper">
+          <table class="expenses-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Pago por</th>
+                <th class="text-right">Valor</th>
+                <th class="text-center no-print">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="expensesTableBody">
+              <!-- Preenchido via JS -->
+            </tbody>
+          </table>
+
+          <div id="emptyState" class="empty-state hidden">
+            <span class="empty-icon">🎅</span>
+            <p>Nenhum gasto encontrado.</p>
+            <small>Adicione um gasto ao lado para começar o controle do Natal.</small>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer no-print">
+    <div class="container">
+      <p>
+        Controle de Gastos de Natal — Paraipaba &amp; Paracuru •
+        <span id="syncStatus">Conectando ao Supabase...</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Toast de notificação -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
