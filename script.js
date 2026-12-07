@@ -114,6 +114,8 @@
       descricao: item.descricao,
       valor: item.valor,
       data: item.data,
+      local: 'Ambos',
+      categoria: 'Geral',
       pago_por: item.pagoPor || '',
     };
   }
